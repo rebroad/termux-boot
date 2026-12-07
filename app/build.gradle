@@ -23,8 +23,8 @@ android {
         applicationId "com.termux.boot"
         minSdk project.properties.minSdkVersion.toInteger()
         targetSdk project.properties.targetSdkVersion.toInteger()
-        versionCode 1001
-        versionName "0.8.1-rebroad.1"
+        versionCode 1002
+        versionName "0.8.1-rebroad.2"
 
         manifestPlaceholders.TERMUX_GIT_COMMIT = gitCommit
 

@@ -6,7 +6,8 @@
 A [Termux](https://termux.dev) add-on app to run programs at boot.
 
 When developing (or packaging), note that this app needs to be signed with the
-same key as the main Termux app in order to have the permission to execute scripts.
+same key as the main Termux app in order to share its Android UID. The rebroad
+build instead uses Termux's `RUN_COMMAND` API and does not require the shared UID.
 
 ## Installation
 
@@ -25,9 +26,15 @@ all currently installed plugins. Check https://github.com/termux/termux-app#Inst
 
 1. Install the Termux:Boot app.
 2. Start the Termux:Boot app once by clicking on its launcher icon. This allows the app to be run at boot.
-3. Create the `~/.termux/boot/` directory.
-4. Put scripts you want to execute inside the `~/.termux/boot/` directory. If there are multiple files, they will be executed in a sorted order.
-5. Note that you may want to run `termux-wake-lock` as first thing if you want to ensure that the device is prevented from sleeping.
+3. Grant its `RUN_COMMAND` permission when prompted.
+4. In Termux, set `allow-external-apps=true` in `$PREFIX/etc/termux.properties` and restart Termux. This allows apps granted `RUN_COMMAND` permission to execute commands as the Termux user.
+5. Create the `~/.termux/boot/` directory.
+6. Put scripts you want to execute inside the `~/.termux/boot/` directory. If there are multiple files, they will be executed in sorted order.
+7. The boot handler runs `termux-wake-lock` before the scripts to help keep background services alive.
+
+The rebroad build uses Termux's external command API because its signing key may
+not match the installed Termux app. Only install it if you trust apps granted
+`RUN_COMMAND` permission.
 
 ### Examples
 

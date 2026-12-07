@@ -1,68 +1,44 @@
 package com.termux.boot;
 
-import android.annotation.SuppressLint;
-import android.app.job.JobInfo;
-import android.app.job.JobScheduler;
 import android.content.BroadcastReceiver;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.os.PersistableBundle;
 import android.util.Log;
-
-import java.io.File;
-import java.util.Arrays;
 
 public class BootReceiver extends BroadcastReceiver {
 
-    public static final int TERMUX_BOOT_JOB_ID_BASE = 1000;
-    static int jobId = TERMUX_BOOT_JOB_ID_BASE;
+    private static final String TERMUX_PACKAGE = "com.termux";
+    private static final String RUN_COMMAND_ACTION = "com.termux.RUN_COMMAND";
+    private static final String RUN_COMMAND_SERVICE = "com.termux.app.RunCommandService";
+    private static final String RUN_COMMAND_PATH_EXTRA = "com.termux.RUN_COMMAND_PATH";
+    private static final String RUN_COMMAND_ARGUMENTS_EXTRA = "com.termux.RUN_COMMAND_ARGUMENTS";
+    private static final String RUN_COMMAND_RUNNER_EXTRA = "com.termux.RUN_COMMAND_RUNNER";
+    private static final String RUN_COMMAND_LABEL_EXTRA = "com.termux.RUN_COMMAND_COMMAND_LABEL";
+    private static final String TERMUX_SHELL = "/data/data/com.termux/files/usr/bin/sh";
+    private static final String BOOT_COMMAND =
+        "termux-wake-lock; " +
+        "for script in \"$HOME\"/.termux/boot/*; do " +
+        "[ -f \"$script\" ] || continue; " +
+        "[ -x \"$script\" ] || chmod +x \"$script\"; " +
+        "\"$script\"; " +
+        "done";
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
 
-        @SuppressLint("SdCardPath") final String BOOT_SCRIPT_PATH = "/data/data/com.termux/files/home/.termux/boot";
-        final File BOOT_SCRIPT_DIR = new File(BOOT_SCRIPT_PATH);
-        File[] files = BOOT_SCRIPT_DIR.listFiles();
-        if (files == null) files = new File[0];
+        Intent runCommand = new Intent(RUN_COMMAND_ACTION);
+        runCommand.setClassName(TERMUX_PACKAGE, RUN_COMMAND_SERVICE);
+        runCommand.putExtra(RUN_COMMAND_PATH_EXTRA, TERMUX_SHELL);
+        runCommand.putExtra(RUN_COMMAND_ARGUMENTS_EXTRA, new String[]{"-c", BOOT_COMMAND});
+        runCommand.putExtra(RUN_COMMAND_RUNNER_EXTRA, "app-shell");
+        runCommand.putExtra(RUN_COMMAND_LABEL_EXTRA, "Termux:Boot scripts");
 
-        // Sort files so that they get executed in a repeatable and logical order.
-        Arrays.sort(files, (f1, f2) -> f1.getName().compareTo(f2.getName()));
-
-        StringBuilder logMessage = new StringBuilder();
-        for (File file : files) {
-            if (!file.isFile()) continue;
-
-            if (logMessage.length() > 0) logMessage.append(", ");
-            logMessage.append(file.getName());
-
-            ensureFileReadableAndExecutable(file);
-
-            PersistableBundle extras = new PersistableBundle();
-            extras.putString(BootJobService.SCRIPT_FILE_PATH, file.getAbsolutePath());
-
-            ComponentName serviceComponent = new ComponentName(context, BootJobService.class);
-            JobInfo job = new JobInfo.Builder(jobId++, serviceComponent)
-                    .setExtras(extras)
-                    .setOverrideDeadline(3 * 1000)
-                    .build();
-            JobScheduler jobScheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            assert jobScheduler != null;
-            jobScheduler.schedule(job);
+        try {
+            context.startService(runCommand);
+            Log.i("termux", "Requested Termux to run boot scripts");
+        } catch (SecurityException e) {
+            Log.e("termux", "Termux denied the boot command. Grant RUN_COMMAND and enable allow-external-apps.", e);
         }
-
-        if (logMessage.length() > 0) {
-            Log.i("termux", "Executed files at boot: " + logMessage);
-        } else {
-            Log.i("termux", "No files to execute at boot");
-        }
-    }
-
-    /** Ensure readable and executable file if user forgot to do so. */
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    private static void ensureFileReadableAndExecutable(File file) {
-        if (!file.canRead()) file.setReadable(true);
-        if (!file.canExecute()) file.setExecutable(true);
     }
 }
