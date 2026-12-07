@@ -27,7 +27,7 @@ all currently installed plugins. Check https://github.com/termux/termux-app#Inst
 1. Install the Termux:Boot app.
 2. Start the Termux:Boot app once by clicking on its launcher icon. This allows the app to be run at boot.
 3. Grant its `RUN_COMMAND` permission when prompted.
-4. In Termux, set `allow-external-apps=true` in `$PREFIX/etc/termux.properties` and restart Termux. This allows apps granted `RUN_COMMAND` permission to execute commands as the Termux user.
+4. In Termux, set `allow-external-apps=true` in `$HOME/.termux/termux.properties` and restart Termux. This allows apps granted `RUN_COMMAND` permission to execute commands as the Termux user.
 5. Create the `~/.termux/boot/` directory.
 6. Put scripts you want to execute inside the `~/.termux/boot/` directory. If there are multiple files, they will be executed in sorted order.
 7. The boot handler runs `termux-wake-lock` before the scripts to help keep background services alive.
